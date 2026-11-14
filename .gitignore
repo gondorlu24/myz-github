@@ -1,0 +1,22 @@
+# Buyuk veri klasorleri GitHub'a gitmez (GB'larca yer tutar)
+data/
+dataset/
+
+# Egitilmis modeller ve ara ciktilar (Drive uzerinden paylasilir)
+*.mat
+checkpoints/
+
+# Arsivler ve ses ciktilari
+*.tar.bz2
+*.zip
+results/audio/
+
+# MATLAB gecici dosyalari
+*.asv
+*.m~
+*.autosave
+slprj/
+
+# Isletim sistemi dosyalari
+.DS_Store
+Thumbs.db
