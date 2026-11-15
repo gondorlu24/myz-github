@@ -5,7 +5,7 @@
 %
 % Gereken: Windows 10+/macOS/Linux (curl ve tar komutlari hazir gelir).
 
-doDownload = false;                       % <-- boyutlari gordukten sonra true yap
+doDownload = true;                        % false: sadece boyutlari goster
 dataRoot   = fullfile(pwd, 'data');       % verinin inecegi klasor
 
 baseURL = "https://dns4public.blob.core.windows.net/dns4archive/datasets_fullband";
@@ -34,7 +34,16 @@ for k = 1:numel(blobs)
 
     % --- Indir (yarida kalirsa kaldigi yerden devam eder) ---
     fprintf('  Indiriliyor...\n');
-    status = system(sprintf('curl -L -C - -o "%s" "%s"', archive, url));
+    % x-ms-version basligi: sunucunun "kaldigi yerden devam" (byte range)
+    % destegini acar. Baglanti koparsa dongu otomatik devam ettirir.
+    status = 1;
+    for attempt = 1:100
+        status = system(sprintf( ...
+            'curl -L -C - -H "x-ms-version: 2019-12-12" -o "%s" "%s"', archive, url));
+        if status == 0, break; end
+        fprintf('  Baglanti koptu, 10 sn sonra devam ediliyor (deneme %d)...\n', attempt);
+        pause(10);
+    end
     if status ~= 0
         error('Indirme basarisiz: %s', url);
     end

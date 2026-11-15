@@ -15,10 +15,10 @@ rng(0);                                   % tekrar uretilebilirlik
 
 %% Ayarlar
 dataRoot = fullfile(pwd, 'data');         % step1'in indirdigi yer
-outRoot  = fullfile(pwd, 'dataset');
+outRoot  = fullfile(pwd, 'dataset_v2');    % v2: daha cok konusmaci, daha cok klip
 fs       = 16000;                         % hedef ornekleme frekansi
 clipDur  = 4;                             % saniye
-nClips   = struct('train', 6000, 'val', 500, 'test', 600);   % ~6.7 saat egitim
+nClips   = struct('train', 20000, 'val', 1000, 'test', 1200);  % ~22 saat egitim
 snrRange = [-5 20];                       % train/val: bu aralikta rastgele (dB)
 testSNRs = [-5 0 5 10 15 20];             % test: sabit seviyeler (tablo icin)
 
@@ -118,7 +118,7 @@ for sp = ["train" "val" "test"]
         audiowrite(fullfile(noisyDir, name), x, fs);
         meta(i, :) = {name, snr, cFile, nFile};
 
-        if mod(i, 500) == 0, fprintf('  %d / %d\n', i, n); end
+        if mod(i, 1000) == 0, fprintf('  %d / %d\n', i, n); end
     end
     writetable(meta, fullfile(outRoot, sp, 'metadata.csv'));
 end
@@ -136,16 +136,22 @@ subplot(2,1,2); spectrogram(xn, hann(512,'periodic'), 256, 512, fs, 'yaxis'); ti
 function x = readSegment(file, durSec, fs)
 % Dosyadan rastgele bir parca okur (en fazla durSec saniye), monoya cevirir,
 % fs'e yeniden ornekler. Dosya kisaysa tamamini dondurur.
-    info  = audioinfo(file);
-    nNeed = ceil(durSec * info.SampleRate);
-    if info.TotalSamples > nNeed
-        start = randi(info.TotalSamples - nNeed + 1);
-        x = audioread(file, [start, start + nNeed - 1]);
-    else
-        x = audioread(file);
-    end
-    x = mean(x, 2);
-    if info.SampleRate ~= fs
-        x = resample(x, fs, info.SampleRate);
+% Dosya bozuksa (ornegin yarim acilmis bir arsivden kaldiysa) bos dondurur;
+% ana dongu o zaman baska bir dosya dener.
+    try
+        info  = audioinfo(file);
+        nNeed = ceil(durSec * info.SampleRate);
+        if info.TotalSamples > nNeed
+            start = randi(info.TotalSamples - nNeed + 1);
+            x = audioread(file, [start, start + nNeed - 1]);
+        else
+            x = audioread(file);
+        end
+        x = mean(x, 2);
+        if info.SampleRate ~= fs
+            x = resample(x, fs, info.SampleRate);
+        end
+    catch
+        x = zeros(0, 1);
     end
 end
