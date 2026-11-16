@@ -6,4 +6,6 @@ function y = nsISTFT(Y)
     win = hann(nfft, 'periodic');
     y = real(istft(double(Y), fs, 'Window', win, 'OverlapLength', nfft-hop, ...
                    'FFTLength', nfft, 'FrequencyRange', 'onesided'));
+    pad = nfft - hop;                 % nsFeatures'in basa ve sona ekledigi sifirlar
+    y = y(pad+1 : end-pad);
 end

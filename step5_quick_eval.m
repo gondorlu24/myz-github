@@ -9,14 +9,11 @@
 %   Ideal     : ideal maske (ulasilabilecek ust sinir)
 
 dataRoot  = 'dataset_v2';          % <-- kullanilacak veri seti
-splitName = 'test';                % <-- 'val': deneyler arasi karar icin
+splitName = 'val';                 % <-- 'val': deneyler arasi karar icin
                                    %     'test': rapora girecek son olcum icin
-modelFile = 'model_gru512_sa.mat';     % <-- olculecek model
+modelFile = 'v2_crn256_sa_fast.mat';   % <-- olculecek model
 
 L = load(modelFile);
-net = L.net;  mu = L.mu;  sigma = L.sigma;
-maskPower = 1;
-if isfield(L, 'maskPower'), maskPower = L.maskPower; end
 fprintf('Model: %s | Veri: %s/%s\n', modelFile, dataRoot, splitName);
 root = fullfile(dataRoot, splitName);
 T = readtable(fullfile(root, 'metadata.csv'), 'TextType', 'string', 'Delimiter', ',');
@@ -30,13 +27,11 @@ for i = 1:n
     noisyFile = fullfile(root, 'noisy', T.file(i));
     cleanFile = fullfile(root, 'clean', T.file(i));
 
-    [F, Mi, X] = nsFeatures(noisyFile, cleanFile);
-    Mhat = predict(net, dlarray(single((F - mu) ./ sigma), "TC"));
-    Mhat = double(gather(extractdata(Mhat))) .^ maskPower;
-    if size(Mhat, 1) ~= size(X, 1), Mhat = Mhat.'; end
+    [F, Mi, X, Sm] = nsFeatures(noisyFile, cleanFile);
+    Mhat = nsPredictMask(L, F);
     Mi = double(Mi).';
 
-    S = abs(stft(audioread(cleanFile), 16000, p{:}));
+    S = double(Sm).';
     magSNR = @(A) 10*log10(sum(S(:).^2) / sum((A(:) - S(:)).^2));
     R(i, :) = [magSNR(abs(X)), magSNR(Mhat .* abs(X)), magSNR(Mi .* abs(X))];
 

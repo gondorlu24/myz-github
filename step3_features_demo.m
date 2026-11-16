@@ -14,8 +14,8 @@ hop  = 256;                       % kaydirma: 256 ornek = 16 ms
 win  = hann(nfft, 'periodic');
 
 clipName = 'test_00002.wav';      % test setinde 2. klip: SNR = 0 dB
-cleanFile = fullfile('dataset', 'test', 'clean', clipName);
-noisyFile = fullfile('dataset', 'test', 'noisy', clipName);
+cleanFile = fullfile('dataset_v2', 'test', 'clean', clipName);
+noisyFile = fullfile('dataset_v2', 'test', 'noisy', clipName);
 
 %% 1) Sesleri oku
 [s, ~] = audioread(cleanFile);    % s: temiz konusma
@@ -25,9 +25,13 @@ noisyFile = fullfile('dataset', 'test', 'noisy', clipName);
 % Satirlar frekans (257 tane: 0 - 8 kHz), sutunlar zaman dilimleri.
 % Her eleman karmasik sayi: genligi "o an o frekansta ne kadar enerji var",
 % fazi ise dalganin konumunu soyler.
-S = stft(s, fs, 'Window', win, 'OverlapLength', nfft-hop, ...
+% Basa ve sona yarim pencere kadar sifir ekliyoruz; boylece sesin ilk ve son
+% ornekleri de iki pencere tarafindan kapsanir ve geri donusumde uclar bozulmaz.
+pad = nfft - hop;
+z   = zeros(pad, 1);
+S = stft([z; s; z], fs, 'Window', win, 'OverlapLength', nfft-hop, ...
          'FFTLength', nfft, 'FrequencyRange', 'onesided');
-X = stft(x, fs, 'Window', win, 'OverlapLength', nfft-hop, ...
+X = stft([z; x; z], fs, 'Window', win, 'OverlapLength', nfft-hop, ...
          'FFTLength', nfft, 'FrequencyRange', 'onesided');
 fprintf('Spektrogram boyutu: %d frekans x %d zaman dilimi\n', size(X,1), size(X,2));
 
@@ -43,6 +47,7 @@ Y = M .* X;
 y = istft(Y, fs, 'Window', win, 'OverlapLength', nfft-hop, ...
           'FFTLength', nfft, 'FrequencyRange', 'onesided');
 y = real(y);
+y = y(pad+1 : end-pad);          % eklenen sifirlari geri at
 
 %% 5) Sayisal karsilastirma: SNR ne kadar iyilesti?
 n = min([numel(s), numel(x), numel(y)]);

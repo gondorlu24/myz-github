@@ -2,22 +2,18 @@
 % Bir test klibini uc haliyle calar: gurultulu -> modelin ciktisi -> temiz.
 % Sadece asagidaki ilk satiri degistirip calistirman yeterli.
 
-clipName  = 'test_00426.wav';      % <-- dinlenecek klip
+clipName  = 'test_00157.wav';      % <-- dinlenecek klip
 modelFile = 'v2_gru512_sa.mat';    % <-- kullanilacak model
 dataRoot  = 'dataset_v2';
 
 L = load(modelFile);
-maskPower = 1;
-if isfield(L, 'maskPower'), maskPower = L.maskPower; end
 
 noisyFile = fullfile(dataRoot, 'test', 'noisy', clipName);
 cleanFile = fullfile(dataRoot, 'test', 'clean', clipName);
 
 % Modelin maskesini hesapla ve uygula
 [F, ~, X] = nsFeatures(noisyFile);
-Mh = predict(L.net, dlarray(single((F - L.mu) ./ L.sigma), "TC"));
-Mh = double(gather(extractdata(Mh))) .^ maskPower;
-if size(Mh, 1) ~= size(X, 1), Mh = Mh.'; end
+Mh = nsPredictMask(L, F);
 
 x = audioread(noisyFile);          % gurultulu
 y = nsISTFT(Mh .* X);              % modelin ciktisi
