@@ -61,5 +61,5 @@ if ~doDownload
     fprintf('\nHenuz bir sey indirilmedi. Boyutlar uygunsa doDownload = true yap.\n');
     fprintf('Not: acilmis veri, arsivin yaklasik 1.5-2 kati yer tutar.\n');
 else
-    fprintf('\nBitti. Arsiv (.tar.bz2) dosyalarini silebilirsin. Siradaki: step2_make_dataset.m\n');
+    fprintf('\nBitti. Acilan arsivler (.tar.bz2) silinebilir.\n');
 end

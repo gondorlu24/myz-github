@@ -70,6 +70,5 @@ subplot(4,1,3); imagesc(t, f, M, [0 1]);    axis xy; title('Maske (0 = sil, 1 = 
 subplot(4,1,4); imagesc(t, f, toDB(Y), cl); axis xy; title('Maskelenmis cikti'); ylabel('kHz');
 xlabel('Zaman (s)');
 
-%% 7) Dinle: gurultulu -> maskelenmis -> temiz
-% Asagidaki satiri Command Window'a yapistir:
+%% 7) Dinlemek icin (gurultulu -> maskelenmis -> temiz):
 %   sound(x, fs); pause(4.5); sound(y, fs); pause(4.5); sound(s, fs);

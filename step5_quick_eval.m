@@ -1,17 +1,16 @@
 %% step5_quick_eval.m
-% Egitilmis modeli 600 test klibinin TAMAMINDA dener ve sonuclari
-% SNR seviyesine gore ozetler. Tek bir klip yaniltici olabilir;
-% modelin gercek durumunu bu tablo gosterir.
+% Tek bir modeli secilen veri kumesinin tamaminda olcer ve sonuclari
+% SNR seviyesine gore ozetler.
 %
 % Olcu: genlik SNR (dB). Yuksek = temiz sese daha yakin.
 %   Gurultulu : hic islem yapilmamis hali (baslangic noktasi)
 %   Ag        : modelin ciktisi
 %   Ideal     : ideal maske (ulasilabilecek ust sinir)
 
-dataRoot  = 'dataset_v2';          % <-- kullanilacak veri seti
-splitName = 'val';                 % <-- 'val': deneyler arasi karar icin
+dataRoot  = 'dataset_v2';          % kullanilacak veri seti
+splitName = 'val';                 % 'val': deneyler arasi karar icin
                                    %     'test': rapora girecek son olcum icin
-modelFile = 'v2_crn256_sa_fast.mat';   % <-- olculecek model
+modelFile = 'v2_crn256_sa_fast.mat';   % olculecek model
 
 L = load(modelFile);
 fprintf('Model: %s | Veri: %s/%s\n', modelFile, dataRoot, splitName);

@@ -1,14 +1,14 @@
 %% step4_train.m
-% GRU tabanli maske tahmin agini kurar ve egitir.
+% Evrisim + GRU tabanli maske tahmin agini kurar ve egitir.
 %
 % Gerekli dosyalar (ayni klasorde): nsFeatures.m, nsISTFT.m, nsToFreqImage.m,
 %                                    nsPredictMask.m
 % Gerekli veri: dataset_v2/ klasoru (step2'nin ciktisi)
 %
-% ONCE quickTest = true ile calistir (birkac dakika surer, sadece her seyin
-% calistigini kontrol eder). Hata yoksa false yapip asil egitimi baslat.
+% quickTest = true: az veriyle birkac dakikalik calisma kontrolu.
+% quickTest = false: asil egitim.
 
-quickTest = false;                 % <-- deneme bitince false yap
+quickTest = false;
 
 % Kayip (loss) secimi:
 %   "mask" : agin maskesi ideal maskeye benzesin (ilk deney)

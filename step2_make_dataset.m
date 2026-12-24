@@ -3,13 +3,14 @@
 % gurultulu/temiz egitim ciftleri uretir.
 %
 % Cikti:
-%   dataset/train/clean, dataset/train/noisy
-%   dataset/val/clean,   dataset/val/noisy
-%   dataset/test/clean,  dataset/test/noisy
-%   dataset/<sp>/metadata.csv  (her klibin SNR'i, konusmaci ve gurultu dosyasi)
+%   dataset_v2/train/clean, dataset_v2/train/noisy
+%   dataset_v2/val/clean,   dataset_v2/val/noisy
+%   dataset_v2/test/clean,  dataset_v2/test/noisy
+%   dataset_v2/<sp>/metadata.csv  (her klibin SNR'i, konusmaci ve gurultu dosyasi)
 %
-% Konusmacilar ve gurultu dosyalari train/val/test arasinda AYRIK tutulur;
-% yani test, modelin hic duymadigi ses ve gurultulerle yapilir.
+% Konusmacilar ve gurultu dosyalari train/val/test arasinda ayrik tutulur.
+% Ancak gurultu dosyalari uzun kayitlarin parcalaridir ve ayni kaydin parcalari
+% farkli kumelere dusebilir. Bu etki step7_clean_subset.m ile ayiklanir.
 
 rng(0);                                   % tekrar uretilebilirlik
 

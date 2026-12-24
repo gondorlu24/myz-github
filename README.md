@@ -7,6 +7,22 @@ Amaç: gürültülü konuşma kaydından arka plan gürültüsünü bastıran bi
 MATLAB'da tasarlamak, Microsoft DNS-Challenge verisiyle eğitmek ve hem objektif metriklerle
 hem dinleme testiyle değerlendirmek.
 
+## Durum (24 Aralık 2026)
+
+| README adımı (MathWorks 193) | Durum |
+|---|---|
+| 1. Literatür taraması | Yapılacak |
+| 2. DNS verisi | Tamam |
+| 3. Ağ tasarımı (CNN + RNN) | Tamam |
+| 4. Eğitim | Tamam, ana model M5 sabitlendi |
+| 5. Objektif değerlendirme | Tamam |
+| 5. Dinleyerek değerlendirme | Test yayında, cevaplar bekleniyor |
+| İleri seviye 1: gerçek zamanlı çalışma | Tamam, ölçüm ve canlı demo |
+| İleri seviye 3: yankı giderme | Başlandı, veri hazırlığı |
+
+Kısaca: ana model test setinde SI-SDR'ı 9,3 dB, algılanan kaliteyi (ViSQOL) 0,78 puan artırıyor ve
+tek işlemci çekirdeğinde sürenin yaklaşık %4'ünü kullanarak gerçek zamanlı çalışıyor.
+
 ## Yöntem
 
 1. Temiz konuşma ve gürültü kayıtları bilgisayarda toplanarak gürültülü/temiz çiftler üretilir.
@@ -41,9 +57,13 @@ kayar ve GRU tek yönlüdür; ağ geleceğe bakmaz, gerçek zamanlı çalışmay
 | `step5_quick_eval.m` | Tek modeli hızlıca (yalnızca genlik SNR) ölçer |
 | `step6_realtime.m` | Modeli sesi parça parça vererek çalıştırır, işlem süresini ölçer |
 | `step7_clean_subset.m` | Sonuçları, gürültü kaydı eğitimde geçmeyen test kliplerinde yeniden hesaplar |
+| `step8_listening_clips.m` | Dinleme testindeki kliplerin model çıktısını üretir |
+| `step9_live_demo.m` | Canlı demo: mikrofonu gerçek zamanlı temizler, kaydeder |
+| `step10_download_rir.m` | Yankı giderme deneyi için oda dürtü yanıtlarını (RIR) indirir |
 | `listen_clip.m` | Bir klibi gürültülü, model çıktısı ve temiz haliyle çalar |
 | `nsFeatures.m`, `nsISTFT.m` | Özellik çıkarma ve sese geri dönüş |
 | `nsPredictMask.m` | Bir modelin maskesini hesaplar |
+| `nsFastNet.m`, `nsFastStep.m` | Ağı `predict` olmadan, dilim dilim ve hızlı çalıştırır (step6, step9) |
 | `nsToFreqImage.m` | Evrişim katmanı için biçim dönüştürücü (model dosyaları bunu kullanır) |
 
 ## Veri ve modeller (GitHub'da değil)
@@ -147,7 +167,43 @@ ekran kartı olmadan işlendi (4,35 milyon ağırlık, 2460 parça).
 İkinci yöntem bütçenin yaklaşık %4'ünü kullanır (RTF 0,04). Parça parça işleme, klibi tek seferde
 işlemekle aynı sonucu verir (en düşük uyum 126 dB).
 
-İleriye bakış deneyi (doğrulama seti, 300 klip, 256 hücreli evrişimli model, hızlı eğitim):
+### Canlı demo ve gerçek kayıt
+
+`step9_live_demo.m` mikrofondan gelen sesi 16 ms'lik parçalar halinde işleyip kulaklığa verir.
+Model boşluk tuşuyla açılıp kapatılır, girdi ve çıktı `kayitlar` klasörüne yazılır.
+
+Sıradan bir USB kulaklıkla (GamePower Medusa 7.1) yapılan 22 saniyelik denemede parça başına hesap
+ortalama 1,40 ms, en fazla 5,87 ms sürdü (bütçe 16 ms) ve hiç ses kaybı olmadı. Konuşma Türkçeydi;
+model yalnızca İngilizce konuşma ve bilgisayarda karıştırılmış gürültüyle eğitilmişti.
+
+![Canlı kayıt: mikrofon girişi ve model çıkışı](sekiller/canli_kayit_spektrogram.png)
+
+| Bölüm | Konuşma dışı anlarda azalma | Konuşma sırasında toplam seviye değişimi |
+|---|---|---|
+| Gürültüsüz (mikrofon hışırtısı) | 19 dB | -0,8 dB |
+| Yağmur (telefondan) | 26 dB | -1,2 dB |
+| Yağmur + klavye | 22 dB | -1,9 dB |
+| Klavye | 19 dB | -0,6 dB |
+
+Bu tek konuşmacılı tek bir kayıttır; genel bir kanıt değil, örnek olarak okunmalıdır. Konuşmayla aynı
+anda gelen yağmurdan hafif bir iz kalmaktadır.
+
+Demoyu kullanırken: kulaklık takın ve Windows'ta mikrofonun **Audio enhancements** ayarını **Off**
+yapın. Açıkken gürültüyü modelden önce Windows bastırıyor ve deneme geçersiz oluyor.
+
+### Dinleme testi
+
+Kör test: 8 sahne, her birinin gürültülü, modelden geçmiş ve temiz hali (24 klip), herkeste farklı
+sırada. Klipler gürültü kaydı eğitimde geçmeyen 412 test klibinden rastgele seçildi (-5, 0, 5 ve
+10 dB'den ikişer). Dinleyen her klipte konuşmanın doğallığını, gürültünün rahatsız ediciliğini ve genel
+kaliteyi 1-5 arası puanlar. Hedef en az 10 kişi.
+
+Sonuçlar görülmeden belirlenen eleme kuralı: kulaklık takmayanlar ve temiz kliplere genel kalitede
+ortalama 3,5'in altında puan verenler ana sonuca katılmaz. Projede çalışanlar teste katılmaz.
+
+### İleriye bakış deneyi
+
+(Doğrulama seti, 300 klip, 256 hücreli evrişimli model, hızlı eğitim):
 16 ms ve 32 ms ileriye bakış SI-SDR'ı 15,50'den sırasıyla 15,75 ve 15,59'a çıkardı.
 Anlamlı kazanç olmadığı için ana model geleceğe bakmayacak şekilde bırakıldı.
 
@@ -170,9 +226,12 @@ ediyor.
 ## Yapılacaklar
 
 - [x] Objektif değerlendirme: SI-SDR, STOI, ViSQOL, SIR
-- [ ] Grupla dinleme testi (sübjektif değerlendirme)
-- [ ] MathWorks örneğindeki basit ağı referans model olarak eğitmek
-- [x] Gerçek zamanlı çalışma ölçümü
+- [x] Gerçek zamanlı çalışma ölçümü ve canlı demo
+- [x] Gerçek mikrofon kaydıyla deneme
+- [x] Dinleme testinin hazırlanması
+- [ ] Dinleme testi cevaplarının toplanması ve analizi
+- [ ] Yankı giderme deneyi (ayrı model; M5 değişmez)
+- [ ] Klasik yöntemle karşılaştırma (Wiener) ve ortak test setinde DTLN karşılaştırması
 - [ ] Literatür özeti
 - [ ] Rapor ve sunum
 

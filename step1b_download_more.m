@@ -1,6 +1,6 @@
 %% step1b_download_more.m
 % Daha fazla KONUSMACI icin VCTK'nin kalan 4 arsivini indirir ve acar.
-% (Ilk arsiv ve gurultuler step1 ile zaten indi; onlara dokunmaz.)
+% Ilk arsiv ve gurultuler step1_download.m ile iner.
 % Toplam indirme yaklasik 14 GB, acilmis hali bunun 1.5-2 kati.
 % Yarida kesilirse tekrar calistir: biten arsivleri atlar, kalani surdurur.
 %
@@ -71,5 +71,5 @@ if ~doDownload
     fprintf('\nHenuz bir sey indirilmedi. Boyutlar uygunsa doDownload = true yap.\n');
     fprintf('Not: acilmis veri, arsivin yaklasik 1.5-2 kati yer tutar.\n');
 else
-    fprintf('\nBitti. Siradaki: step2_make_dataset.m (yeni surum)\n');
+    fprintf('\nBitti.\n');
 end
