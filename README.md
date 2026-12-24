@@ -39,6 +39,8 @@ kayar ve GRU tek yönlüdür; ağ geleceğe bakmaz, gerçek zamanlı çalışmay
 | `step4_train.m` | Ağı kurar ve eğitir (kayıp, evrişim, hücre sayısı, ileriye bakış ayarlanabilir) |
 | `step5_full_eval.m` | Birden çok modeli aynı kliplerde yedi ölçüyle karşılaştırır |
 | `step5_quick_eval.m` | Tek modeli hızlıca (yalnızca genlik SNR) ölçer |
+| `step6_realtime.m` | Modeli sesi parça parça vererek çalıştırır, işlem süresini ölçer |
+| `step7_clean_subset.m` | Sonuçları, gürültü kaydı eğitimde geçmeyen test kliplerinde yeniden hesaplar |
 | `listen_clip.m` | Bir klibi gürültülü, model çıktısı ve temiz haliyle çalar |
 | `nsFeatures.m`, `nsISTFT.m` | Özellik çıkarma ve sese geri dönüş |
 | `nsPredictMask.m` | Bir modelin maskesini hesaplar |
@@ -58,7 +60,8 @@ Veri seti (`dataset_v2`):
 | Doğrulama | 1000 | 7 | 555 | -5 ile 20 dB arası rastgele |
 | Test | 1200 | 8 | 618 | -5, 0, 5, 10, 15, 20 dB (her biri 200 klip) |
 
-Üç kümenin konuşmacıları ve gürültü dosyaları birbirinden ayrıdır.
+Üç kümenin konuşmacıları ve gürültü dosyaları ayrıdır, ancak aynı gürültü kaydının farklı parçaları
+birden çok kümeye düşebilir (bkz. Sonuçlar).
 Kaynak: DNS-Challenge 4 arşivleri (VCTK temiz konuşma, Freesound gürültüleri).
 
 Kendiniz üretmek isterseniz sırayla: `step1_download.m`, `step1b_download_more.m`,
@@ -72,53 +75,52 @@ Kendiniz üretmek isterseniz sırayla: `step1_download.m`, `step1b_download_more
 
 ## Sonuçlar (test seti)
 
-1200 test klibi, 8 konuşmacı, eğitimde hiç kullanılmamış konuşmacı ve gürültüler.
-Her satırda bir öncekine göre tek şey değişmektedir.
+Ana sonuçlar, 1200 test klibinin **gürültü kaydı v2 eğitim setinde hiç geçmeyen 412'si** üzerinden
+verilir (209 ayrı gürültü kaydı, 8 konuşmacı). Sebebi: DNS gürültü dosyaları uzun kayıtların numaralı
+parçalarıdır ve `step2` dosya bazında ayırdığı için 788 test klibinde gürültü, eğitimde de geçen bir
+kaydın başka bir parçasıdır. Test konuşmacılarının hiçbiri v2 eğitiminde yoktur.
+Hesap: `step7_clean_subset.m`.
 
-| Model | Dosya | Değişen şey | Eğitim süresi |
+| Model | Dosya | Bir öncekinden farkı | Eğitim süresi |
 |---|---|---|---|
 | M1 | `model_gru.mat` | Başlangıç: 2 GRU x 256 hücre, kayıp = maske farkı, 6000 klip / 20 konuşmacı | 3 dk |
 | M2 | `model_gru_sa.mat` | Kayıp = uygulanmış maske (signal approximation) | 5 dk |
-| M3 | `model_gru512_sa.mat` | 512 hücre | 24 dk |
+| M3 | `model_gru512_sa.mat` | 512 hücre ve daha uzun eğitim (en fazla 60 tur, önceki 30) | 24 dk |
 | M4 | `v2_gru512_sa.mat` | 20000 klip / 76 konuşmacı | 103 dk |
 | M5 | `v2_crn512_sa_full.mat` | GRU'dan önce 3 evrişim katmanı (ana model) | 204 dk |
 
 Eğitim süreleri GTX 1070 Ti içindir.
 
-Genel kalite:
+Temiz 412 klip:
 
-| Sistem | Genlik SNR (dB) | SI-SDR (dB) | STOI | ViSQOL (MOS, 1-5) |
+| Sistem | Genlik SNR (dB) | SI-SDR (dB) | STOI | ViSQOL (1-5) | Çıkış SIR (dB) | Gürültü azaltma (dB) | Konuşma kaybı (dB) |
+|---|---|---|---|---|---|---|---|
+| Gürültülü (işlem yok) | 7,54 | 7,04 | 0,76 | 3,35 | 6,87 | 0,00 | 0,00 |
+| M1* | 12,55 | 12,16 | 0,79 | 3,73 | 13,78 | 8,15 | 1,23 |
+| M2* | 16,32 | 15,17 | 0,81 | 4,01 | 17,73 | 11,50 | 0,63 |
+| M3* | 16,98 | 15,71 | 0,82 | 4,06 | 18,21 | 11,90 | 0,56 |
+| M4 | 17,12 | 15,87 | 0,82 | 4,08 | 18,42 | 12,13 | 0,58 |
+| **M5** | **17,76** | **16,35** | **0,83** | **4,13** | **18,65** | **12,28** | **0,50** |
+| İdeal maske (üst sınır) | 28,00 | 20,46 | 0,96 | 4,86 | 19,62 | 12,91 | 0,15 |
+
+\* M1-M3 eski veri setiyle eğitildi; test kliplerinin bir kısmında o eğitimle ortak konuşmacı ya da
+gürültü kaydı vardır, yani biraz iyi görünebilirler. Beş modelin de hiç duymadığı 96 klipte sıralama
+aynıdır (SI-SDR: 12,88 / 15,54 / 15,97 / 16,36 / 16,69 dB).
+
+M5'in gürültülü sese göre iyileşmesi, %95 güven aralığıyla (aynı gürültü kaydından gelen klipler
+birlikte örneklenmiştir): SI-SDR +9,31 dB [8,75; 9,91], STOI +0,07 [0,06; 0,08],
+ViSQOL +0,78 [0,72; 0,85].
+
+Ana modelin (M5) giriş SNR seviyesine göre sonuçları (temiz klipler):
+
+| Giriş SNR | Klip | SI-SDR: gürültülü → M5 | ViSQOL: gürültülü → M5 | STOI: gürültülü → M5 |
 |---|---|---|---|---|
-| Gürültülü (işlem yok) | 8,08 | 7,50 | 0,77 | 3,23 |
-| M1 | 12,51 | 12,16 | 0,80 | 3,66 |
-| M2 | 16,16 | 14,96 | 0,81 | 3,97 |
-| M3 | 16,82 | 15,48 | 0,82 | 4,02 |
-| M4 | 16,98 | 15,66 | 0,82 | 4,04 |
-| **M5** | **17,61** | **16,15** | **0,82** | **4,08** |
-| İdeal maske (üst sınır) | 27,45 | 20,15 | 0,95 | 4,84 |
-
-Maskenin konuşmaya ve gürültüye etkisi:
-
-| Sistem | Çıkış SIR (dB) | Gürültü azaltma (dB) | Konuşma kaybı (dB) |
-|---|---|---|---|
-| Gürültülü (işlem yok) | 7,32 | 0,00 | 0,00 |
-| M1 | 13,87 | 7,95 | 1,40 |
-| M2 | 17,42 | 10,79 | 0,69 |
-| M3 | 17,83 | 11,12 | 0,61 |
-| M4 | 18,07 | 11,37 | 0,62 |
-| **M5** | **18,38** | **11,61** | **0,55** |
-| İdeal maske (üst sınır) | 19,25 | 12,10 | 0,17 |
-
-Ana modelin (M5) giriş SNR seviyesine göre sonuçları (her seviye 200 klip):
-
-| Giriş SNR | SI-SDR: gürültülü → M5 | ViSQOL: gürültülü → M5 | STOI: gürültülü → M5 |
-|---|---|---|---|
-| -5 dB | -4,99 → 8,92 | 2,23 → 3,59 | 0,65 → 0,74 |
-| 0 dB | 0,00 → 11,89 | 2,81 → 3,88 | 0,70 → 0,78 |
-| 5 dB | 5,00 → 14,84 | 2,99 → 3,98 | 0,74 → 0,80 |
-| 10 dB | 10,00 → 17,62 | 3,43 → 4,17 | 0,80 → 0,85 |
-| 15 dB | 15,00 → 20,37 | 3,80 → 4,37 | 0,84 → 0,88 |
-| 20 dB | 20,00 → 23,23 | 4,14 → 4,51 | 0,87 → 0,90 |
+| -5 dB | 75 | -5,00 → 9,32 | 2,45 → 3,78 | 0,64 → 0,75 |
+| 0 dB | 75 | 0,00 → 11,87 | 2,96 → 3,99 | 0,69 → 0,79 |
+| 5 dB | 72 | 5,00 → 15,76 | 3,17 → 4,05 | 0,76 → 0,83 |
+| 10 dB | 62 | 10,00 → 18,60 | 3,56 → 4,18 | 0,77 → 0,84 |
+| 15 dB | 53 | 15,00 → 20,87 | 3,87 → 4,37 | 0,84 → 0,89 |
+| 20 dB | 75 | 20,00 → 23,39 | 4,26 → 4,51 | 0,87 → 0,90 |
 
 Ölçüler: SI-SDR dalga biçimi benzerliği; STOI anlaşılırlık; ViSQOL algılanan kalite
 (MATLAB Audio Toolbox'ta PESQ bulunmadığı için onun yerine kullanıldı); SIR çıkışta
@@ -126,24 +128,28 @@ konuşmanın gürültüye oranı.
 
 Çıkarımlar:
 
-- Ana model gürültüyü ortalama 11,6 dB azaltır, bunun karşılığında konuşmadan 0,55 dB
-  kaybeder. SI-SDR'ı 8,7 dB, algılanan kaliteyi 0,85 MOS puanı artırır. Hiçbir SNR
-  seviyesinde gürültülü sesten kötü değildir.
-- En büyük katkı kayıp fonksiyonundan geldi (M1 → M2: SI-SDR +2,8 dB, ViSQOL +0,31,
-  konuşma kaybı 1,40 → 0,69 dB). Maskenin kendisini değil, maske uygulandıktan sonraki
-  spektrogramı temiz spektrograma yaklaştırmak güçlü konuşma kutucuklarını korur.
-- Ağı büyütmek (+0,5 dB), veriyi artırmak (+0,2 dB) ve evrişim eklemek (+0,5 dB) küçük ama
-  tutarlı kazançlar sağladı.
-- Anlaşılırlık (STOI) en az iyileşen ölçüdür (0,77 → 0,82; ideal maske 0,95).
-- Gürültü azaltma miktarı ideal maskeye yakındır (11,6'ya karşı 12,1 dB); kalan fark,
-  hangi kutucukların kısılacağındaki incelikten gelir.
+- Ana model gürültüyü ortalama 12,3 dB azaltır, karşılığında konuşmadan 0,50 dB kaybeder. Hiçbir SNR
+  seviyesinde ortalama olarak gürültülü sesten kötü değildir.
+- En büyük katkı kayıp fonksiyonundan geldi (M1 → M2: SI-SDR +3,0 dB, ViSQOL +0,28). Maskenin
+  kendisini değil, maske uygulandıktan sonraki spektrogramı temiz spektrograma yaklaştırmak güçlü
+  konuşma kutucuklarını korur.
+- Ağı büyütüp daha uzun eğitmek +0,5 dB, veriyi artırmak +0,2 dB, evrişim eklemek +0,5 dB kazandırdı.
+- Anlaşılırlıkta üst sınıra mesafe büyüktür (STOI 0,83; ideal maske 0,96).
+
+Gerçek zamanlı çalışma (`step6_realtime.m`): ses 16 ms'lik parçalar halinde, tek işlemci çekirdeğinde,
+ekran kartı olmadan işlendi (4,35 milyon ağırlık, 2460 parça).
+
+| Yöntem | Ortalama | %99'luk | En uzun | 16 ms'yi aşan parça |
+|---|---|---|---|---|
+| MATLAB `predict` ile | 12,27 ms | 18,51 ms | 44,90 ms | 45 |
+| Aynı ağ, doğrudan matris çarpımıyla | 0,65 ms | 0,84 ms | 1,79 ms | 0 |
+
+İkinci yöntem bütçenin yaklaşık %4'ünü kullanır (RTF 0,04). Parça parça işleme, klibi tek seferde
+işlemekle aynı sonucu verir (en düşük uyum 126 dB).
 
 İleriye bakış deneyi (doğrulama seti, 300 klip, 256 hücreli evrişimli model, hızlı eğitim):
 16 ms ve 32 ms ileriye bakış SI-SDR'ı 15,50'den sırasıyla 15,75 ve 15,59'a çıkardı.
 Anlamlı kazanç olmadığı için ana model geleceğe bakmayacak şekilde bırakıldı.
-
-Not: M1-M3 eski veri setiyle eğitildi; eğitim konuşmacılarından bazıları test setinde
-bulunabilir. Bu, o modelleri olduklarından biraz iyi gösterebilir.
 
 Dinleme gözlemleri: gürültü konuşmanın aralarına düştüğünde model çok başarılı; gürültü
 konuşmayla aynı anda olduğunda konuşma net kalıyor ama gürültü arka planda duyulmaya devam
@@ -166,7 +172,7 @@ ediyor.
 - [x] Objektif değerlendirme: SI-SDR, STOI, ViSQOL, SIR
 - [ ] Grupla dinleme testi (sübjektif değerlendirme)
 - [ ] MathWorks örneğindeki basit ağı referans model olarak eğitmek
-- [ ] Gerçek zamanlı çalışma ölçümü (kare başına işlem süresi)
+- [x] Gerçek zamanlı çalışma ölçümü
 - [ ] Literatür özeti
 - [ ] Rapor ve sunum
 
