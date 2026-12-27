@@ -7,7 +7,7 @@ Amaç: gürültülü konuşma kaydından arka plan gürültüsünü bastıran bi
 MATLAB'da tasarlamak, Microsoft DNS-Challenge verisiyle eğitmek ve hem objektif metriklerle
 hem dinleme testiyle değerlendirmek.
 
-## Durum (24 Aralık 2026)
+## Durum (27 Aralık 2026)
 
 | README adımı (MathWorks 193) | Durum |
 |---|---|
@@ -18,7 +18,7 @@ hem dinleme testiyle değerlendirmek.
 | 5. Objektif değerlendirme | Tamam |
 | 5. Dinleyerek değerlendirme | Test yayında, cevaplar bekleniyor |
 | İleri seviye 1: gerçek zamanlı çalışma | Tamam, ölçüm ve canlı demo |
-| İleri seviye 3: yankı giderme | Başlandı, veri hazırlığı |
+| Ek deney: arka plandaki konuşmacıyı bastırma (M6) | Tamam |
 
 Kısaca: ana model test setinde SI-SDR'ı 9,3 dB, algılanan kaliteyi (ViSQOL) 0,78 puan artırıyor ve
 tek işlemci çekirdeğinde sürenin yaklaşık %4'ünü kullanarak gerçek zamanlı çalışıyor.
@@ -59,7 +59,9 @@ kayar ve GRU tek yönlüdür; ağ geleceğe bakmaz, gerçek zamanlı çalışmay
 | `step7_clean_subset.m` | Sonuçları, gürültü kaydı eğitimde geçmeyen test kliplerinde yeniden hesaplar |
 | `step8_listening_clips.m` | Dinleme testindeki kliplerin model çıktısını üretir |
 | `step9_live_demo.m` | Canlı demo: mikrofonu gerçek zamanlı temizler, kaydeder |
-| `step10_download_rir.m` | Yankı giderme deneyi için oda dürtü yanıtlarını (RIR) indirir |
+| `step10_download_rir.m` | Oda dürtü yanıtlarını indirir (bırakılan yankı giderme deneyi) |
+| `step12_two_talkers.m` | Arka plan başka bir konuşmayken modelleri ölçer |
+| `step13_train_talker.m` | M5'ten ince ayarla M6'yı eğitir |
 | `listen_clip.m` | Bir klibi gürültülü, model çıktısı ve temiz haliyle çalar |
 | `nsFeatures.m`, `nsISTFT.m` | Özellik çıkarma ve sese geri dönüş |
 | `nsPredictMask.m` | Bir modelin maskesini hesaplar |
@@ -86,6 +88,12 @@ Kaynak: DNS-Challenge 4 arşivleri (VCTK temiz konuşma, Freesound gürültüler
 
 Kendiniz üretmek isterseniz sırayla: `step1_download.m`, `step1b_download_more.m`,
 `step2_make_dataset.m`. Yaklaşık 40 GB boş disk alanı gerekir.
+
+### Ek paketler
+
+- `Mert_Extra.zip`: ana model dışındaki eğitilmiş modeller, ölçüm sonuçları, eğitim grafikleri, ses
+  örnekleri. İçeriği kendi `README.md` dosyasında.
+- `dataset_v2.zip`: veri seti. Her kümenin `metadata.csv` dosyası klibin SNR'ını, konuşmasını ve gürültüsünü yazar.
 
 ## Hızlı başlangıç (eğitim yapmadan)
 
@@ -201,6 +209,25 @@ kaliteyi 1-5 arası puanlar. Hedef en az 10 kişi.
 Sonuçlar görülmeden belirlenen eleme kuralı: kulaklık takmayanlar ve temiz kliplere genel kalitede
 ortalama 3,5'in altında puan verenler ana sonuca katılmaz. Projede çalışanlar teste katılmaz.
 
+### Arka plandaki konuşmacı (M6)
+
+M5 gürültüyü bastırır ama arka plandaki başka bir konuşmaya neredeyse dokunmaz. M6, M5'in
+ağırlıklarından başlanarak ince ayarla (fine-tuning) elde edildi: eğitim kliplerinin yarısına ana
+konuşmacıdan 5-20 dB daha kısık 1-3 başka konuşmacı eklendi, hedef yalnızca ana konuşmacıydı (74 dk).
+Test: eğitimde olmayan konuşmacılardan 100 karışım.
+
+| Arka plan | Seviye farkı | Arka plan azalması: M5 / M6 | Ana ses kaybı: M5 / M6 | Çıkış SI-SDR: M5 / M6 |
+|---|---|---|---|---|
+| Konuşma | 0 dB | 0,5 / 2,3 dB | 0,5 / 2,2 dB | -0,2 / -0,9 dB |
+| Konuşma | 5 dB | 0,6 / 4,1 dB | 0,4 / 1,0 dB | 4,9 / 7,2 dB |
+| Konuşma | 10 dB | 0,7 / 4,8 dB | 0,3 / 0,5 dB | 9,9 / 13,1 dB |
+| Konuşma | 20 dB | 0,7 / 3,9 dB | 0,2 / 0,2 dB | 18,9 / 21,4 dB |
+| Gürültü | 10 dB | 10,4 / 10,2 dB | 0,3 / 0,4 dB | 17,7 / 17,5 dB |
+
+M6 ana konuşmacıyı seviyesinden seçmeyi öğrendi ve gürültü başarısını korudu. Ancak eğitimden önce
+konan hedefe (10 dB'de en az 6 dB azalma) ulaşmadı; iki ses eşit seviyedeyse ayıramıyor. Tam ayrım için
+konuşmacıya özel bilgi gerekebilir. Ana model M5'tir.
+
 ### İleriye bakış deneyi
 
 (Doğrulama seti, 300 klip, 256 hücreli evrişimli model, hızlı eğitim):
@@ -216,7 +243,7 @@ ediyor.
 - Yalnızca genlik maskelenir, faz gürültülü sesten alınır.
 - Karışık kutucuklarda maske konuşmayı ve gürültüyü birlikte kısar; konuşmayla aynı anda
   gelen gürültü tam temizlenemez.
-- Gürültü başka bir konuşmaysa model onu ayırt edemez.
+- Gürültü başka bir konuşmaysa M5 onu bastırmaz; M6 kısmen bastırır.
 - Sistem 32 ms'lik pencereyle çalışır; geleceğe bakmaz ama pencere uzunluğu kadar doğal
   gecikmesi vardır.
 - Test seti 8 konuşmacıdan oluşur.
@@ -230,7 +257,7 @@ ediyor.
 - [x] Gerçek mikrofon kaydıyla deneme
 - [x] Dinleme testinin hazırlanması
 - [ ] Dinleme testi cevaplarının toplanması ve analizi
-- [ ] Yankı giderme deneyi (ayrı model; M5 değişmez)
+- [x] Arka plandaki konuşmacı deneyi (M6)
 - [ ] Klasik yöntemle karşılaştırma (Wiener) ve ortak test setinde DTLN karşılaştırması
 - [ ] Literatür özeti
 - [ ] Rapor ve sunum

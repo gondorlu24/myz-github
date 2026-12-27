@@ -1,9 +1,9 @@
 %% listen_clip.m
 % Bir test klibini uc haliyle calar: gurultulu -> modelin ciktisi -> temiz.
-% Sadece asagidaki ilk satiri degistirip calistirman yeterli.
+% Dinlenecek klip clipName ile secilir.
 
-clipName  = 'test_00157.wav';      % <-- dinlenecek klip
-modelFile = 'v2_gru512_sa.mat';    % <-- kullanilacak model
+clipName  = 'test_00157.wav';      % dinlenecek klip
+modelFile = 'v2_crn512_sa_full.mat';  % kullanilacak model
 dataRoot  = 'dataset_v2';
 
 L = load(modelFile);
